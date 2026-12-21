@@ -1,0 +1,27 @@
+name: sync-share
+on: push
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch share copy from temporary host
+        run: |
+          set -euo pipefail
+          PAGE=$(curl -fsSL "https://tmpfiles.org/w5AhhtSHCO5s/sovereign-talents-v2-share.mp4")
+          LINK=$(printf '%s' "$PAGE" | grep -oE 'https://tmpfiles\.org/dl/[^"]+' | head -n 1)
+          curl -fsSL -o sovereign-talents-v2-share.mp4 "$LINK"
+          SIZE=$(stat -c%s sovereign-talents-v2-share.mp4)
+          echo "downloaded bytes: $SIZE"
+          test "$SIZE" -eq 7124812
+          test "$(sha256sum sovereign-talents-v2-share.mp4 | cut -d' ' -f1)" = "f4caed68813c74db27f8ff39809470d29cd8c65482135c8e5d93c0c4442d7382"
+      - name: Remove this workflow and commit the share copy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/sync-share.yml
+          git add sovereign-talents-v2-share.mp4
+          git commit -m "Add share copy (720x1280, 30 fps, CRF 24) [skip ci]"
+          git push
